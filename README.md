@@ -7,7 +7,7 @@ with inertia, pinch-to-zoom and multi-finger gestures.
 It runs entirely in user mode. You don't need a kernel driver, driver signing or admin rights,
 and nothing has to be installed with pip. It is under 2,000 lines of plain Python using `ctypes`, tests and diagnostic tools included.
 
-[涓枃璇存槑](#涓枃璇存槑)
+[中文说明](#中文说明)
 
 ## Supported hardware
 
@@ -135,6 +135,7 @@ Defaults live in `DEFAULTS` at the top of `t650d.py`. To override any of them, c
 ## Development
 
 ```powershell
+python test_docs.py                     # check README UTF-8, Chinese section and anchor
 python test_engine.py                    # offline gesture-engine regression tests (no device needed)
 python t650d.py --debug *> debug.log     # record real frames
 python replay.py debug.log               # replay a recording through the engine; lists clicks and flags double clicks
@@ -151,6 +152,7 @@ python rawdump.py 10                     # dump raw 0x6100 reports for 10 s
 | `inject.py` | SendInput wrappers (move, buttons, hi-res wheel, key chords) |
 | `touch.py` | Two-contact touch injection used for the linear pinch zoom |
 | `apps.py` | Bring an app window to the front, minimise it, or launch it (4-finger swipes) |
+| `test_docs.py` | Checks README UTF-8 encoding, Chinese section, and Markdown anchor |
 
 AI coding agents: read [AGENTS.md](AGENTS.md) first.
 
@@ -166,15 +168,45 @@ and Windows Precision Touchpad.
 
 ---
 
-## 涓枃璇存槑
+## 中文说明
 
-**t650d** 鏄粰 **缃楁妧 T650 鏃犵嚎鍏呯數瑙︽帶鏉?*锛圠ogitech T650 Wireless Rechargeable Touchpad锛?閫氳繃 Unifying 鎺ユ敹鍣ㄨ繛鎺ワ級鍐欑殑 Windows 椹卞姩锛岀敤鏉ユ浛浠ｇ綏鎶€鑰佹棫鐨?SetPoint銆傚畠瀹屽叏鍦ㄧ敤鎴锋€佽繍琛岋紝
-涓嶇敤鍐呮牳椹卞姩锛屼笉鐢ㄧ鐞嗗憳鏉冮檺锛屼篃涓嶇敤 pip 瑁呬换浣曚笢瑗裤€?
-- **鍙屾寚婊氬姩**锛氱嚎鎬с€佺粏绮掑害锛屽甫鎯€с€傚師鏉?SetPoint 鏄竴鏍间竴鏍艰烦鐨勶紝鐜板湪鏄繛缁殑銆?- **鍙屾寚鎹忓悎**锛氫互鍏夋爣涓轰腑蹇冨钩婊戠缉鏀撅紝缂╂斁姣斾緥鍜屼袱鎸囧紶寮€鐨勬瘮渚嬬嚎鎬у搴斻€?- **鐐瑰嚮**锛氳交鐐广€佸弻鍑汇€佽交鐐瑰悗鎷栨嫿锛涘疄浣撴寜鍘嬫椂 1/2/3 鎸囧垎鍒槸宸?鍙?涓敭锛屽彸涓嬭鏄彸閿€?- **涓夋寚**锛氫笂婊戜换鍔¤鍥撅紝涓嬫粦鏄剧ず妗岄潰锛屽乏鍙虫粦鍒囨崲绐楀彛銆?- **鍥涙寚**锛氫笂涓嬪乏鍙抽兘鍙互鍦ㄩ厤缃噷缁戝畾鎴?鍒囧埌鏌愪釜搴旂敤绐楀彛"銆?- **闃茶瑙?*锛氳瘑鍒苟蹇界暐鎼佸湪鏉垮瓙涓嬫部鐨勬媷鎸囥€?- **鑷姩閲嶈繛**锛氭澘瀛愪紤鐪犻啋鏉ャ€佹帴鏀跺櫒鎷旀彃鍚庯紝椹卞姩閮戒細鑷姩閲嶆柊鎺ョ銆?
-瀹夎瑕佺偣锛?
-1. 鍏堝嵏杞?SetPoint銆?2. **鎶?Unifying 鎺ユ敹鍣ㄦ嫈涓嬫潵鍐嶆彃鍥炲幓銆?* 鍗歌浇 SetPoint 浼氶『甯﹀垹鎺夋帴鏀跺櫒 HID++ 鎺ュ彛鐨勯┍鍔紝
-   鎷旀彃涓€娆℃墠鑳借 Windows 鐢ㄨ嚜甯﹂┍鍔ㄩ噸鏂拌瘑鍒畠銆?3. 杩愯 `install.ps1`锛岃缃紑鏈鸿嚜鍚€?
-<!-- keywords: Logitech T650 driver Windows, T650 touchpad Windows 11, SetPoint alternative,
-SetPoint replacement, T650 smooth scrolling, T650 two finger scroll not smooth, T650 gestures,
-Logitech Wireless Rechargeable Touchpad T650, Unifying receiver touchpad, HID++ 0x6100 TouchPad
-Raw XY, precision touchpad emulation, 缃楁妧 T650 椹卞姩, 瑙︽帶鏉?鍙屾寚婊氬姩 鍗￠】, SetPoint 鏇夸唬 -->
+**t650d** 是一款面向 **罗技 T650 无线充电式触控板**（通过 Logitech Unifying 接收器连接）的 Windows 用户态驱动，用于替代罗技 SetPoint。它完全运行在用户态，不需要内核驱动、驱动签名或管理员权限，也不需要通过 `pip` 安装任何第三方依赖。
+
+### 主要功能
+
+- **双指滚动**：线性、高分辨率滚动，并支持惯性。SetPoint 原本按滚轮刻度逐格跳动；t650d 则可输出细小、连续的滚动增量。
+- **双指捏合**：以光标位置为中心平滑缩放；缩放比例会根据两指间距的变化作线性响应。
+- **轻触操作**：支持轻触、双击，以及轻触后再次触摸并移动来拖动；双指轻触对应右键，三指轻触对应中键。
+- **实体按压**：按压时，一指、两指、三指分别对应左键、右键和中键；触控板右下角区域对应右键；按住并移动可拖动。
+- **三指手势**：向上滑动打开任务视图（Win+Tab），向下滑动显示桌面（Win+D）；向左或向右滑动切换窗口（Alt+Tab）。保持手指接触并继续滑动，可逐个切换窗口；抬起手指即可选中。
+- **四指手势**：向上、向下、向左或向右滑动均可在配置文件中绑定应用程序。手势会将应用窗口切换到前台；如果窗口已经在前台，则将其最小化；如果应用尚未运行，则启动应用。
+- **拇指误触抑制**：识别并忽略搁在触控板下沿的拇指，避免误触影响指针移动或手指数判断。
+- **自动重新连接**：触控板休眠后唤醒、设备重新连接或 Unifying 接收器拔插后，驱动会自动重新接管设备。
+- **滚动方向和轻触设置**：遵循 Windows 精密触控板设置。
+
+### 安装说明
+
+1. **卸载 Logitech SetPoint，或至少先退出它。** 如果 SetPoint 与 t650d 同时运行，二者会争用触控板。
+2. **拔下 Unifying 接收器，再重新插入。** 卸载 SetPoint 时，也会一并移除 Logitech 为接收器 HID++ 接口（`MI_02`）安装的驱动。重新插入接收器后，Windows 才能重新绑定系统自带的 HID 驱动。如果没有完成这一步，t650d 的日志可能会显示：`no Logitech HID++ long-report collection found`。
+3. **获取代码并设置开机启动：**
+
+   ```powershell
+   git clone https://github.com/TOTO-git-q/t650d
+   cd t650d
+   powershell -ExecutionPolicy Bypass -File install.ps1
+   ```
+
+   `install.ps1` 会在 Windows「启动」文件夹中创建快捷方式，让系统登录后通过 `pythonw t650d.py`（不显示控制台窗口）启动驱动，同时也会立即启动驱动。运行 `uninstall.ps1` 可以停止驱动并删除该快捷方式。
+
+如需手动运行，可使用：
+
+```powershell
+pythonw t650d.py            # 在后台运行
+python  t650d.py --debug    # 在控制台输出每一帧的调试日志
+python  t650d.py --stop     # 停止驱动，并将触控板恢复为原生模式
+python  t650d.py --native   # 只将触控板恢复为原生固件模式
+```
+
+更多配置选项、故障排查和开发说明，请参阅上方英文文档。
+<!-- keywords: 罗技 T650 Windows 驱动, T650 Windows 11 触控板, SetPoint 替代方案,
+T650 流畅滚动, T650 双指滚动, 罗技无线充电式触控板, Unifying 接收器, HID++ 0x6100 TouchPad Raw XY -->

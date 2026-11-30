@@ -26,6 +26,7 @@ mouse).
 | `touch.py` | Two-contact touch pinch around the cursor | Needs per-monitor DPI awareness (set in `main`) |
 | `apps.py` | Find an app window by exe name and toggle it to front, minimise it, or launch it | Runs in a worker thread |
 | `test_engine.py` | Offline regression tests with synthetic frames | Run after every engine change |
+| `test_docs.py` | README UTF-8, Chinese section, anchor and mojibake checks | Run after README changes |
 | `replay.py` | Replays a `--debug` log through the engine; lists injected clicks and flags double clicks | Preferred way to debug click problems |
 | `probe.py`, `rawdump.py` | Hardware probing | Need the real device |
 | `mousehook.py` | System-wide click-source logger | **Makes the whole mouse laggy while it runs**; use briefly |
@@ -59,6 +60,7 @@ mouse).
 5. **Don't run low-level mouse hooks during normal use** (see `mousehook.py`).
 6. **Keep `.ps1` and `.bat` files ASCII-only.** Non-ASCII text breaks under legacy code pages.
 7. **Wheel output never sends exact multiples of 120.** This keeps hi-res handling in apps.
+8. **Keep `README.md` valid UTF-8 without mojibake.** Run `python test_docs.py` after documentation changes.
 
 ## Common tasks
 
@@ -78,5 +80,6 @@ mouse).
 
 ```powershell
 python test_engine.py          # must print "all engine checks passed"
+python test_docs.py            # must print "all documentation checks passed"
 python -W error -c "import t650d"
 ```
