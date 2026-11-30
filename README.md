@@ -187,7 +187,7 @@ and Windows Precision Touchpad.
 ### 安装说明
 
 1. **卸载 Logitech SetPoint，或至少先退出它。** 如果 SetPoint 与 t650d 同时运行，二者会争用触控板。
-2. **拔下 Unifying 接收器，再重新插入。** 卸载 SetPoint 时，也可能会一并移除 Logitech 为接收器 HID++ 接口（`MI_02`）安装的驱动。重新插入接收器后，Windows 才能重新绑定系统自带的 HID 驱动。如果没有完成这一步，t650d 的日志可能会显示：`no Logitech HID++ long-report collection found`。
+2. **拔下 Unifying 接收器，再重新插入。** 卸载 SetPoint 时，也会一并移除 Logitech 为接收器 HID++ 接口（`MI_02`）安装的驱动。重新插入接收器后，Windows 才能重新绑定系统自带的 HID 驱动。如果没有完成这一步，t650d 的日志可能会显示：`no Logitech HID++ long-report collection found`。
 3. **获取代码并设置开机启动：**
 
    ```powershell
