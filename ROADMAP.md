@@ -37,6 +37,12 @@ different control.
 
 ## 4. Assess a firmware implementation
 
+The goal is for Windows to recognize a **Windows Precision Touchpad** through
+the Unifying receiver with t650d stopped. Check what the receiver exposes over
+USB first. That determines whether changes on the pad alone could achieve
+this goal. A successful trial should show Windows receiving two independent
+contacts and handling pan and pinch with the user-mode driver stopped.
+
 Keep the Logitech Unifying receiver as a design constraint. Establish which
 component sets the sensor scan area, which contact data crosses the wireless
 link, and which USB HID collections the receiver can present to Windows.
