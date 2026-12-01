@@ -40,6 +40,7 @@ DEFAULTS = {
     "velocity_window": 0.05,      # s, speed is measured over this window, not one frame
     # scrolling: wheel units (120 = 1 notch) per mm, linear unless scroll_accel > 0
     "scroll_gain": 45.0,
+    "two_finger_mode": "wheel",   # "native" delegates two-finger pan and zoom to Windows
     "scroll_accel": 0.0,          # extra gain per 100 mm/s above 40 mm/s (0 = strictly linear)
     "natural_scroll": None,       # None = follow Windows precision-touchpad setting
     "scroll_start_mm": 0.6,
@@ -265,6 +266,46 @@ def setpoint_running():
     return "SetPoint.exe" in out
 
 
+class GestureTrace:
+    """Keep a bounded trace of four strokes; write only after lift."""
+
+    def __init__(self, log, single_finger=False):
+        self.log = log
+        self.single_finger = single_finger
+        self.remaining = 4
+        self.samples = []
+        self.omitted = 0
+
+    def record(self, now, contacts, button, engine, source="report"):
+        if not self.remaining or (not self.samples and len(contacts) < (1 if self.single_finger else 2)):
+            return
+        native = engine.native
+        sample = (round(now, 6), contacts, button, engine.mode,
+                  [fid for fid, finger in engine.fingers.items() if finger.thumb],
+                  sorted(native.contacts) if native else [], source)
+        if self.single_finger:
+            last_move = engine.moves[-1] if engine.moves else None
+            sample += (last_move[1:] if last_move and last_move[0] == now else (0, 0),)
+        if len(self.samples) < 4000 or not contacts:
+            self.samples.append(sample)
+        else:
+            self.omitted += 1
+        if not contacts:
+            self.finish()
+
+    def finish(self):
+        if self.samples:
+            label = "edge" if self.single_finger else "gesture"
+            fields = "time,contacts,button,mode,thumbs,native_ids,source"
+            if self.single_finger:
+                fields += ",pointer_delta"
+            self.log.info("%s trace %d omitted=%d [%s] %s", label, 5 - self.remaining,
+                          self.omitted, fields, json.dumps(self.samples, separators=(",", ":")))
+            self.samples.clear()
+            self.omitted = 0
+            self.remaining -= 1
+
+
 def main():
     args = sys.argv[1:]
     if "--stop" in args:
@@ -281,6 +322,11 @@ def main():
                         handlers=[logging.StreamHandler(sys.stdout)] if debug and sys.stdout else
                         [logging.FileHandler(os.path.join(HERE, "t650d.log"), encoding="utf-8")])
     log = logging.getLogger("t650d")
+    trace = None
+    if "--trace-edges" in args or "--trace-gestures" in args:
+        trace = GestureTrace(log, single_finger="--trace-edges" in args)
+    if trace:
+        log.info("%s trace armed for four strokes", "edge" if trace.single_finger else "gesture")
 
     if "--native" in args:
         pad = Pad(lambda *a: None, log)
@@ -319,11 +365,15 @@ def main():
             try:
                 t, cur, btn = frames.get(timeout=0.004 if eng.active() else 0.1)
                 eng.frame(t, cur, btn)
+                if trace:
+                    trace.record(t, cur, btn, eng)
             except queue.Empty:
                 now = time.monotonic()
                 # finger data went stale (pad slept / report lost): treat as lift
                 if eng.fingers and now - pad.last_report > 0.25:
                     eng.frame(now, {}, False)
+                    if trace:
+                        trace.record(now, {}, False, eng, "stale")
             eng.tick(time.monotonic())
             now = time.monotonic()
             # (re)connect: on the receiver's link-up notification, or poll every 10 s while away
@@ -353,6 +403,8 @@ def main():
     finally:
         eng.reset()
         pad.close()
+        if trace:
+            trace.finish()
         log.info("stopped")
 
 

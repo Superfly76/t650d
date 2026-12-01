@@ -108,11 +108,29 @@ python  t650d.py --native   # only put the pad back into native firmware mode
 Defaults live in `DEFAULTS` at the top of `t650d.py`. To override any of them, create
 `config.json` next to `t650d.py` (see `config.example.json`) and restart the driver.
 
+This configuration was used for the Windows 11 two-finger trial in REAPER.
+Windows handles two-finger pan and pinch. On lift the driver requests an inertia
+stop. If the native API is unavailable, subsequent gestures use direct wheel output.
+
+```json
+{
+  "two_finger_mode": "native",
+  "scroll_smooth_s": 0,
+  "inertia": false
+}
+```
+
+For diagnostics, start with `--trace-gestures` to record four two-finger strokes
+or `--trace-edges` to record four one-finger passes. The log includes contact
+coordinates; edge traces also include the requested pointer movement.
+
 | Key | Default | Meaning |
 |---|---|---|
 | `pointer_gain_slow` / `pointer_gain_fast` | 7 / 22 | Pixels per mm of finger travel at slow / fast speed |
 | `scroll_gain` | 45 | Wheel units (120 = one notch) per mm |
+| `two_finger_mode` | `"wheel"` | Experimental `"native"` sends two contacts to a Windows 11 synthetic Precision Touchpad. Windows handles pan, direction and pinch. Wheel gain, axis lock and smoothing apply in wheel mode. With inertia off the driver requests a native inertia stop on lift; application behavior may vary. If the API fails, subsequent gestures use wheel mode. |
 | `scroll_accel` | 0 | 0 = strictly linear scrolling |
+| `scroll_smooth_s` | 0.010 | Seconds of wheel smoothing. Set to 0 for direct two-finger scrolling. Each moving report emits available wheel units and carries fractional units forward. Inertia continues on timer ticks after lift. |
 | `natural_scroll` | null | null = follow the Windows touchpad setting |
 | `inertia`, `inertia_tau` | true, 0.38 | Momentum on/off, and its decay time in seconds |
 | `pinch_mode` | `"touch"` | `"touch"` = smooth injected pinch, `"wheel"` = Ctrl+wheel |

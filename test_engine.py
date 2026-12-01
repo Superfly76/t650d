@@ -85,6 +85,34 @@ assert total > finger * 1.3, (total, finger)
 assert not any(c[0] == "move" for c in calls)
 print("scroll: %d wheel events, max %d, finger part %d, with inertia %d" % (len(wh), max(c[1] for c in wh), finger, total))
 
+# Direct output follows report arrivals (including irregular gaps) on either axis.
+# With 4.5 wheel units per report the half-units must carry into the next report.
+for horizontal in (False, True):
+    direct = Engine(dict(cfg, scroll_smooth_s=0, scroll_gain=9, scroll_start_mm=0.5),
+                    20, 2832, 2364, log)
+    calls.clear()
+    for i, ms in enumerate((0, 10, 16, 32, 41, 53)):
+        x = 1000 + (10 * i if horizontal else 0)
+        y = 1000 + (0 if horizontal else 10 * i)
+        now = 1 + ms / 1000
+        before = len(calls)
+        direct.frame(now, {1: (x, y), 2: (x + 300, y)}, False)
+        if i >= 2:
+            delta = 4 if i % 2 == 0 else 5
+            expected = ("wheel", 0, -delta) if horizontal else ("wheel", delta, 0)
+            assert calls[before:] == [expected], calls[before:]
+        else:
+            assert len(calls) == before
+        after_frame = len(calls)
+        direct.tick(now)
+        direct.tick(now + 0.004)
+        assert len(calls) == after_frame and not direct.active()
+    direct.frame(now + 0.010, {}, False)
+    assert direct.momentum
+    after_lift = len(calls)
+    direct.tick(now + 0.014)
+    assert len(calls) > after_lift, "direct scrolling lost inertia"
+
 # 5) staggered lift (one finger leaves 30 ms before the other) still gives momentum
 fr2 = fr + [({2: (1300, 1000 + 61 * U * 0.5)}, False)] * 3 + lift()
 cs = run(fr2, idle=2.0)
@@ -201,5 +229,41 @@ assert [c for c in run(four(0, -1)) if c[0] in ("app", "chord", "key")] == [("ap
 assert [c for c in run(four(0, 1)) if c[0] in ("app", "chord", "key")] == [("app", "chatgpt.exe")]
 assert [c for c in run(four(1, 0)) if c[0] in ("app", "chord", "key")] == []
 assert [c for c in run(four(-1, 0)) if c[0] in ("app", "chord", "key")] == []
+
+# Native mode sends contact frames, releases them on staggered lift, and keeps
+# one-finger/tap handling in the existing engine. Stub only the Windows API.
+from unittest.mock import Mock, patch
+import native_touchpad
+
+api = Mock()
+packets = []
+def record_native(handle, frame, count):
+    packets.append([(item.type, item.touchInfo.pointerInfo.pointerFlags,
+                     item.touchInfo.pointerInfo.ptHimetricLocation.x) for item in frame])
+    return True
+
+api.InjectSyntheticPointerInput.side_effect = record_native
+with patch.object(native_touchpad, "user32", api):
+    native = Engine(dict(cfg, two_finger_mode="native", inertia=False), 20, 2832, 2364, log)
+    calls.clear()
+    for i in range(6):
+        native.frame(1 + i * FRAME, {4: (1000 + i * 20, 1000), 7: (1500, 1000)}, False)
+    native.frame(1.06, {4: (1100, 1000)}, False)
+    native.frame(1.07, {}, False)
+    assert len(packets) == 7 and not calls
+    assert packets[0] == [(5, 0x4006, 5000), (5, 0x4006, 7500)]
+    assert packets[-1] == [(5, 0x4000, 5500), (5, 0x4000, 7500)]
+    api.InjectTouchpadAction.assert_called_once_with(native.native.handle, 9)
+    native.reset()
+    api.DestroySyntheticPointerDevice.assert_called_once()
+    api.InjectSyntheticPointerInput.side_effect = OSError("simulated injection failure")
+    native.frame(2, {1: (1000, 1000), 2: (1300, 1000)}, False)
+    native.frame(2.3, {}, False)
+    assert not native.native_enabled
+    for i in range(5):
+        now = 3 + i * FRAME
+        native.frame(now, {1: (1000, 1000 + 30*i), 2: (1300, 1000 + 30*i)}, False)
+        native.tick(now)
+    assert wheels(calls), "native failure should fall back for the next gesture"
 
 print("all engine checks passed")

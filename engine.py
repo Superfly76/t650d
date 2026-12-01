@@ -9,14 +9,14 @@ Behaviour borrowed from good touchpad stacks:
                 fling boost (flicking again during momentum adds speed), a touch that stops
                 momentum is not a tap, pointer jiggle from pressing the pad is undone.
   * Windows   - hi-res wheel (fractions of a notch), tap-and-drag, swipe gestures.
-Scroll output is paced through a short low-pass so uneven USB report timing (6-16 ms)
-does not become uneven scroll steps.
+Finger scrolling can emit on the incoming report or use a short low-pass filter.
 """
 import collections
 import math
 
 import apps
 import inject
+from native_touchpad import NativeTouchpad
 import touch
 
 
@@ -55,6 +55,23 @@ class Engine:
         self.pinch = None                  # touch.Pinch while a touch-injected pinch runs
         self.last_frame = 0.0
         self.last_tick = 0.0
+        self.native = None
+        self.native_enabled = cfg.get("two_finger_mode") == "native"
+
+    def _native_frame(self, now, contacts):
+        try:
+            if self.native is None:
+                self.native = NativeTouchpad(self.upmm, self.xsize, self.ysize)
+                self.log.info("native two-finger touchpad ready")
+            self.native.frame(now, contacts, self.c["inertia"])
+        except (AttributeError, OSError) as exc:
+            self.log.warning("native touchpad unavailable (%s); using wheel from next gesture", exc)
+            if self.native:
+                self.native.close()
+            self.native = None
+            self.native_enabled = False
+            if self.session:
+                self.session["native_failed"] = True
 
     # ------------------------------------------------------------------ helpers
     def mm(self, u):
@@ -114,7 +131,8 @@ class Engine:
                 k -= 1 if k > 0 else -1
             self.wrem[i] -= k
             out.append(k)
-        inject.wheel(out[0], out[1])
+        if out[0] or out[1]:
+            inject.wheel(out[0], out[1])
 
     def _release_mods(self):
         if self.pinch:
@@ -177,6 +195,8 @@ class Engine:
             self.mode = None
         eff = {fid: f for fid, f in self.fingers.items() if not f.thumb}
         n = len(eff)
+        if self.native and self.native.contacts and (n != 2 or button or self.tap_dragging):
+            self._native_frame(now, {})
         if self.debug:
             self.log.debug("n=%d/%d btn=%d mode=%s %s", n, len(raw), button, self.mode,
                            " ".join(f"{k}:{f.x},{f.y}{'T' if f.thumb else ''}" for k, f in self.fingers.items()))
@@ -278,6 +298,11 @@ class Engine:
             if moved:
                 bx, by = max(moved, key=lambda d: abs(d[0]) + abs(d[1]))
                 self._pointer(now, bx, by)
+        elif m == "scroll" and self.native_enabled:
+            s["travel"] = max(s["travel"], *(f.travel for f in eff.values()))
+            self._native_frame(now, {fid: (f.x, f.y) for fid, f in eff.items()})
+        elif s.get("native_failed") and m == "scroll":
+            return
         elif not complete:
             return       # a finger just landed: its position is not settled yet
         elif m == "scroll":
@@ -334,8 +359,12 @@ class Engine:
         g = c["scroll_gain"] * (1 + c["scroll_accel"] * max(0.0, v - 40) / 100)
         sign = 1 if c["natural_scroll"] else -1
         vv, vh = sign * dym * g, -sign * dxm * g
-        self.wpend[0] += vv
-        self.wpend[1] += vh
+        if c["scroll_smooth_s"] <= 0:
+            if vv or vh:
+                self._emit_wheel(vv, vh)
+        else:
+            self.wpend[0] += vv
+            self.wpend[1] += vh
         s["scrolled"] = True
         self.shist.append((now, vv, vh))
         if vv or vh:
@@ -481,6 +510,13 @@ class Engine:
         return bool(self.momentum or self.tap_hold_until or self.wpend[0] or self.wpend[1])
 
     def reset(self):
+        if self.native:
+            try:
+                if self.native.contacts:
+                    self._native_frame(self.last_frame, {})
+            finally:
+                if self.native:
+                    self.native.close()
         self._release_mods()
         if self.btn_down and self.btn_down != "hw":
             inject.button(self.btn_down, False)
