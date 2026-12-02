@@ -41,6 +41,42 @@ Optionally compare `thumb_zone: 0.0` in local configuration against the current
 behavior, checking one-finger edge tracking and two-finger gestures separately.
 Do not change defaults without evidence; restore the original setting if needed.
 
+### Investigate legacy Windows 8 edge-gesture regions
+
+On December 2, 2026, after stopping t650d and returning to firmware mouse
+mode, the user again observed roughly 10 mm margins at the sides and bottom
+and 20 mm at the top. Inward swipes originating at the edges did not move the
+cursor. This is a behavioral observation, not proof of absent touch reports.
+The T650 originally supported Windows 8 edge gestures (including app switching,
+Charms, and app commands); the user suspects these regions may still be
+reserved or classified differently in firmware. The bottom-edge purpose and
+the correspondence between the historical gesture regions and current margins
+remain unconfirmed.
+
+Add an opt-in, bounded diagnostic capture before the filtering in
+`Pad._on_report` in `t650d.py`. The current decoder skips records with no
+contact ID or nonzero contact type. Inspect the complete packets rather than
+assuming that skipped records contain valid coordinates.
+
+- Capture stationary contacts and slow inward/outward strokes at each edge,
+  plus center-area controls, with timestamps and raw packet bytes.
+- Log reported contact count, ID, type, status, X/Y, pressure-related and area
+  fields, and any other report flags; distinguish documented interpretations
+  from hypotheses. Include reports outside the normal raw-touch event path
+  where observable, and compare native firmware and current raw modes.
+- Determine whether the margins produce changing coordinates, clamped
+  coordinates, differently classified contacts, edge events only, or no
+  observable reports. Correlate with physical finger position and existing
+  edge traces. An absent host report does not prove absent sensor detection.
+- If genuine additional coordinates are exposed, investigate a reversible
+  decoder/configuration change, without weakening palm rejection or accepting
+  invalid records blindly. Otherwise investigate documented firmware settings
+  and sensor-layout evidence before considering firmware work.
+
+Keep the working driver unchanged during discovery. Do not fabricate
+coordinates or infer motion from a mere edge-touch event. Full usable glass
+area is desirable, but a confirmed physical limitation is acceptable.
+
 ## 3. Compare native delivery and legacy plug-in controls
 
 Compare the same slow gesture on a Surface Precision Touchpad and the T650,
