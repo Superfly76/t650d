@@ -1,18 +1,14 @@
 # T650 development roadmap
 
-## 1. Qualify the current build for studio use
+## 1. Studio use and follow-up checks
 
-The current REAPER evaluation installation has a different set of projects,
-plug-ins, and settings from the production setup. Use it for functional checks
-of fine adjustments, pan, pinch, reversal, and release while switching between
-the touchpad and trackball. Browser scrolling, sleep/wake, receiver reconnection,
-and clean shutdown can also be checked on this machine.
+On December 2, 2026, the user reported that the T650 worked well over a couple
+of days of mixing. This completes the everyday-use trial for native two-finger
+input with inertia off. The earlier evaluation project also supported functional
+testing in REAPER.
 
-Production playback qualification is pending access to the normal REAPER
-installation. When available, use a familiar project, its usual plug-ins and
-settings, and the normal audio buffer size. Compare playback with the touchpad
-idle and active, and record any audio underruns or unexpected control movement
-before promoting the checkpoint to main.
+Formal audio-buffer and underrun measurements, sleep/wake, and receiver
+reconnection remain useful follow-up checks.
 
 ## 2. Investigate the usable glass area
 
