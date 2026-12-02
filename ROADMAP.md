@@ -2,12 +2,17 @@
 
 ## 1. Qualify the current build for studio use
 
-Run a representative REAPER session at the usual audio buffer size. Compare
-playback with the touchpad idle and active. Check fine adjustments, pan, pinch,
-reversal, and release while switching between the touchpad and trackball.
-Record audio underruns and unexpected control movement. Repeat the browser
-comparison and check sleep, wake, receiver replug, and clean shutdown before
-promoting the checkpoint to main.
+The current REAPER evaluation installation has a different set of projects,
+plug-ins, and settings from the production setup. Use it for functional checks
+of fine adjustments, pan, pinch, reversal, and release while switching between
+the touchpad and trackball. Browser scrolling, sleep/wake, receiver reconnection,
+and clean shutdown can also be checked on this machine.
+
+Production playback qualification is pending access to the normal REAPER
+installation. When available, use a familiar project, its usual plug-ins and
+settings, and the normal audio buffer size. Compare playback with the touchpad
+idle and active, and record any audio underruns or unexpected control movement
+before promoting the checkpoint to main.
 
 ## 2. Investigate the usable glass area
 
