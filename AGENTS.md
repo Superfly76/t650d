@@ -24,12 +24,14 @@ mouse).
 | `winhid.py` | SetupAPI enumeration + overlapped ReadFile/WriteFile via ctypes | No hidapi dependency |
 | `inject.py` | SendInput wrappers; injected events carry `dwExtraInfo = 0x7650` | |
 | `touch.py` | Two-contact touch pinch around the cursor | Needs per-monitor DPI awareness (set in `main`) |
+| `native_touchpad.py` | Optional gesture-only Windows Precision Touchpad injection for two-finger pan and zoom | Enabled when `two_finger_mode == "native"`; uses `CreateSyntheticPointerDevice2` |
 | `apps.py` | Find an app window by exe name and toggle it to front, minimise it, or launch it | Runs in a worker thread |
 | `test_engine.py` | Offline regression tests with synthetic frames | Run after every engine change |
 | `test_docs.py` | README UTF-8, Chinese section, anchor and mojibake checks | Run after README changes |
 | `replay.py` | Replays a `--debug` log through the engine; lists injected clicks and flags double clicks | Preferred way to debug click problems |
 | `probe.py`, `rawdump.py` | Hardware probing | Need the real device |
 | `mousehook.py` | System-wide click-source logger | **Makes the whole mouse laggy while it runs**; use briefly |
+| `ROADMAP.md` | Development roadmap and open hardware/driver investigations | Tracks studio follow-up, usable glass area, native rotation, and firmware feasibility |
 
 ## Raw report layout (HID++ long report `0x11`, feature `0x6100` event)
 
