@@ -59,7 +59,7 @@ kernel32.ReadFile.argtypes = [wt.HANDLE, ctypes.c_void_p, wt.DWORD, ctypes.POINT
 kernel32.WriteFile.argtypes = [wt.HANDLE, ctypes.c_void_p, wt.DWORD, ctypes.POINTER(wt.DWORD), ctypes.POINTER(OVERLAPPED)]
 kernel32.GetOverlappedResult.argtypes = [wt.HANDLE, ctypes.POINTER(OVERLAPPED), ctypes.POINTER(wt.DWORD), wt.BOOL]
 kernel32.WaitForSingleObject.argtypes = [wt.HANDLE, wt.DWORD]
-kernel32.CancelIo.argtypes = [wt.HANDLE]
+kernel32.CancelIoEx.argtypes = [wt.HANDLE, ctypes.POINTER(OVERLAPPED)]
 kernel32.CloseHandle.argtypes = [wt.HANDLE]
 kernel32.ResetEvent.argtypes = [wt.HANDLE]
 hid.HidD_GetAttributes.argtypes = [wt.HANDLE, ctypes.POINTER(HIDD_ATTRIBUTES)]
@@ -124,10 +124,28 @@ class HidDevice:
         if self.h == INVALID_HANDLE_VALUE:
             raise OSError(ctypes.get_last_error(), "open failed: " + path)
         self.in_len, self.out_len = in_len, out_len
-        self._rev = kernel32.CreateEventW(None, True, False, None)
-        self._wev = kernel32.CreateEventW(None, True, False, None)
-        self._rbuf = ctypes.create_string_buffer(in_len)
         self._rov = None
+        self._rev = self._wev = None
+        try:
+            self._rbuf = ctypes.create_string_buffer(in_len)
+            self._rev = self._event()
+            self._wev = self._event()
+        except BaseException:
+            self.close()
+            raise
+
+    @staticmethod
+    def _event():
+        event = kernel32.CreateEventW(None, True, False, None)
+        if not event:
+            raise ctypes.WinError(ctypes.get_last_error())
+        return event
+
+    def _cancel_and_drain(self, ov):
+        # Cancellation races normal completion. Either outcome must finish
+        # before the buffer, OVERLAPPED or its event can be released.
+        kernel32.CancelIoEx(self.h, ctypes.byref(ov))
+        kernel32.GetOverlappedResult(self.h, ctypes.byref(ov), ctypes.byref(wt.DWORD()), True)
 
     def write(self, data: bytes):
         buf = ctypes.create_string_buffer(bytes(data).ljust(self.out_len, b"\0"), self.out_len)
@@ -138,10 +156,19 @@ class HidDevice:
         if not kernel32.WriteFile(self.h, buf, self.out_len, ctypes.byref(n), ctypes.byref(ov)):
             if ctypes.get_last_error() != ERROR_IO_PENDING:
                 raise OSError(ctypes.get_last_error(), "write failed")
-            if kernel32.WaitForSingleObject(self._wev, 1000) == WAIT_TIMEOUT:
-                kernel32.CancelIo(self.h)
-                raise TimeoutError("write timeout")
-            kernel32.GetOverlappedResult(self.h, ctypes.byref(ov), ctypes.byref(n), False)
+            try:
+                status = kernel32.WaitForSingleObject(self._wev, 1000)
+                if status == WAIT_TIMEOUT:
+                    raise TimeoutError("write timeout")
+                if status != 0:
+                    raise ctypes.WinError(ctypes.get_last_error())
+            except BaseException:
+                self._cancel_and_drain(ov)
+                raise
+            if not kernel32.GetOverlappedResult(self.h, ctypes.byref(ov), ctypes.byref(n), True):
+                raise ctypes.WinError(ctypes.get_last_error())
+        if n.value != self.out_len:
+            raise OSError(f"short HID write: {n.value} of {self.out_len} bytes")
 
     def read(self, timeout_ms=1000):
         """Return report bytes, or None on timeout. Keeps one read pending across timeouts."""
@@ -156,8 +183,14 @@ class HidDevice:
             if ctypes.get_last_error() != ERROR_IO_PENDING:
                 self._rov = None
                 raise OSError(ctypes.get_last_error(), "read failed")
-        if kernel32.WaitForSingleObject(self._rev, timeout_ms) == WAIT_TIMEOUT:
+        status = kernel32.WaitForSingleObject(self._rev, timeout_ms)
+        if status == WAIT_TIMEOUT:
             return None
+        if status != 0:
+            error = ctypes.WinError(ctypes.get_last_error())
+            self._cancel_and_drain(self._rov)
+            self._rov = None
+            raise error
         n = wt.DWORD()
         ok = kernel32.GetOverlappedResult(self.h, ctypes.byref(self._rov), ctypes.byref(n), False)
         self._rov = None
@@ -166,5 +199,10 @@ class HidDevice:
         return self._rbuf.raw[:n.value]
 
     def close(self):
-        kernel32.CancelIo(self.h)
-        kernel32.CloseHandle(self.h)
+        if self._rov is not None:
+            self._cancel_and_drain(self._rov)
+            self._rov = None
+        for handle in (self._rev, self._wev, self.h):
+            if handle:
+                kernel32.CloseHandle(handle)
+        self._rev = self._wev = self.h = None
