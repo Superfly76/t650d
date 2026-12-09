@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import Mock, patch, call
 
 import hidpp
+import t650d
 import winhid
 from t650d import Pad
 
@@ -59,6 +60,36 @@ class ReceiverTests(unittest.TestCase):
         with self.assertRaises(OSError):
             winhid.HidDevice("receiver", 20, 20)
         self.assertEqual(self.api.CloseHandle.call_args_list, [call(201), call(100)])
+
+    def test_receiver_absent_after_health_check_deadline(self):
+        # First enumeration succeeds. At the next loop the receiver handles
+        # have died and Windows no longer lists the receiver.
+        receiver = Mock(io_error=True)
+        receiver.find_device.return_value = (1, "T650")
+        receiver.feature_index.return_value = 15
+        info = bytes.fromhex("0b10093c0000000001000000000258")
+        receiver.request.side_effect = [info, b""]
+        kernel = Mock()
+        kernel.CreateEventW.return_value = 123
+        clock = Mock()
+        clock.monotonic.side_effect = [0, 31, 31, 31]
+        kernel.WaitForSingleObject.side_effect = [winhid.WAIT_TIMEOUT, 0]
+        frames = Mock()
+        frames.get.return_value = (31, {}, False)
+        with patch.object(t650d.sys, "argv", ["t650d.py"]), \
+                patch.object(t650d, "kernel32", kernel), \
+                patch.object(t650d.ctypes, "WinDLL"), \
+                patch.object(t650d.ctypes, "get_last_error", return_value=0), \
+                patch.object(t650d, "setpoint_running", return_value=False), \
+                patch.object(t650d, "Engine", return_value=Mock(fingers={})), \
+                patch.object(t650d.logging, "FileHandler"), \
+                patch.object(t650d.logging, "basicConfig"), \
+                patch.object(t650d, "queue", Mock(Queue=Mock(return_value=frames))), \
+                patch.object(t650d, "time", clock), \
+                patch.object(t650d, "Receiver", side_effect=[receiver, RuntimeError("receiver absent")]):
+            t650d.main()
+        receiver.close.assert_called_once()
+        self.assertEqual(receiver.request.call_args_list, [call(1, 15, 0), call(1, 15, 2, b"\x05")])
 
     def test_disconnect_discards_partial_contacts(self):
         frames = Mock()

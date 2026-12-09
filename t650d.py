@@ -165,6 +165,9 @@ class Pad:
         except OSError:
             pass
         self.rx = None
+        self._clear_frame()
+        self.idx = self.fi = None
+        self.connected = False
         try:
             self.rx = Receiver()
         except (RuntimeError, OSError) as e:
@@ -173,9 +176,6 @@ class Pad:
             self._rx_missing = True
             return False
         self._rx_missing = False
-        self._clear_frame()
-        self.idx = self.fi = None
-        self.connected = False
         self.rx.start(self._on_report)
         self.log.info("receiver reopened")
         return True
