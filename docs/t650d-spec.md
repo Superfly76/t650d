@@ -1,7 +1,8 @@
 # T650D product specification
 
-Draft for review. This document records the agreed product behavior and the
-evidence needed to choose an input path. Implementation is on hold during review.
+This specification records the project goals and the evidence needed to qualify
+an input path. Track implementation and qualification in the
+[T650D GitHub issues](https://github.com/Superfly76/t650d/issues).
 
 ## Product scope
 
