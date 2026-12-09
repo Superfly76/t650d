@@ -16,6 +16,10 @@ Basic pointer movement and stepped scrolling supplied by the touchpad itself whi
 
 A T650D mode in which Windows interprets two-finger gestures for panning and pinching.
 
+**Windows-handled input**
+
+The target experience in which Windows interprets T650 contacts and button presses for pointer movement, clicks, taps, dragging, panning, pinching, and standard three- and four-finger gestures. Windows Touchpad Settings controls the standard behaviors it exposes.
+
 **Wheel mode**
 
 A T650D mode in which the driver interprets two-finger gestures and uses high-resolution wheel input for scrolling.
