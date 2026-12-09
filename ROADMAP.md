@@ -58,16 +58,23 @@ scrolling returned without a replug or further intervention.
 
 ## 2. Investigate the usable glass area
 
-Aim for real tracking as close to the rim as the sensor permits. Reducing the
-top margin to about 10 mm would be a useful intermediate improvement; the
-preferred goal is the entire usable glass surface, as close to the rim as real
-sensor tracking permits. On one T650 the
-measured margins to the center of the finger were about 20 mm at the top and
-10 mm at the sides and bottom. The original driver, modified driver and
-firmware mouse mode produced similar boundaries. On December 2, 2026, the
-user reconfirmed approximately 10 mm at the sides and bottom and 20 mm at
-the top. If these are genuine hardware limits, the current behavior is
-acceptable; the improvement is exploratory, not a condition of studio use.
+Use these observations as the tracking baseline for the tested T650. Distances
+are from the glass rim to the approximate center of the fingertip.
+
+| Edge | Observed transition | Evidence |
+| --- | --- | --- |
+| Top | About 20 mm | Marked test. All three strokes tracked at 20 mm, 25 mm, and 30 mm. No touch packets arrived at 10 mm or 15 mm. |
+| Left | About 5 mm, with intermittent tracking | Marked bare-glass test. Two of three confirmed strokes at about 5 mm reported motion. All three tracked at 10 mm. |
+| Right | About 5 mm | User estimate. The marked test covered the top and left edges. |
+| Bottom | About 5 mm | User estimate. The marked test covered the top and left edges. |
+
+Earlier informal checks estimated about 10 mm at the sides and bottom. The
+marked left-edge test refined that measurement, and the current right and
+bottom estimates remain approximate. The original driver, modified driver and
+firmware mouse mode showed similar margins in the informal checks. These
+results describe tracking on one unit and leave the underlying sensor and
+firmware limits open. Reliable tracking wherever the receiver reports usable
+contacts is the product target. Extending the reported area is exploratory.
 
 The unit reported 2832 × 2364 coordinates at about 23.6 units/mm. Two inward
 passes started at the top coordinate while contact was still detected. Two
@@ -92,11 +99,12 @@ where strokes can drop out. Tracking on the left was repeatable at 10 mm.
 The roughly 5 mm estimates for the right and bottom are user observations
 from outside this marked test.
 
-Compare a second unit if available. Look for published sensor-layout evidence
-and documented calibration controls. Proceed to a prototype if positions
-beyond the current boundary can be distinguished. Verify that motion stops
-when the finger stops. Otherwise document the measured limit. Do not extrapolate motion outside
-observed coordinates or introduce artificial edge movement.
+Repeat the marked-distance test if a new input path changes the apparent
+boundary, or if a second T650 is available for comparison. Use the same
+bare-glass method at the right and bottom edges if those estimates need to be
+verified. A new prototype needs evidence that the receiver exposes additional
+positions. Verify that motion stops when the finger stops and use the reported
+coordinates to drive movement.
 
 The configurable bottom 15% resting-thumb rejection region is not a physical
 tracking dead zone: it conditionally excludes a stationary contact during
