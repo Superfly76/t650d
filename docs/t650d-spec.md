@@ -5,29 +5,47 @@ evidence needed to choose an input path. Implementation is on hold during review
 
 ## Product scope
 
-T650D is a Windows-wide SetPoint replacement for the Logitech T650 with its
-Unifying receiver. The Windows 11 target is the behavior of a physical Windows
-Precision Touchpad, including responsiveness, dependable gestures, and recovery
-when the device or PC changes state. Windows 11 is the release test platform.
+T650D gives the Logitech T650 with its Unifying receiver a responsive Windows
+Precision Touchpad experience. Prioritize immediate response, standard Windows
+gesture parity, and dependable recovery when the device or PC changes state.
+The [original t650d](https://github.com/TOTO-git-q/t650d/blob/93880482ea480927fc830802cc8308733afb6208/README.md)
+is a starting point. Evaluate its code and features by how well they serve those
+goals. Treat its optional four-finger app-launch shortcuts as historical behavior.
+Windows 11 is the release test platform.
 Keep Windows 10 compatibility on a best-effort basis through wheel mode until it
 can be tested. Other touchpads and receiver types are outside this spec.
 
+## Milestones
+
+1. Qualify input and recovery on Windows 11 with the existing script-based
+   setup. Prioritize immediate response, low background resource use, dependable
+   gestures, and first-touch wake recovery. If a four-finger gesture needs a
+   T650D Settings control, the build can qualify for opt-in testing with that
+   gap recorded once it passes the other input and recovery checks.
+2. Add a lightweight, on-demand T650D Settings window after input and recovery
+   are qualified. If it is needed to fill a four-finger gesture gap, qualify that
+   control before making the new input mode the default.
+3. Consider a packaged installer last. It is an optional milestone.
+
 ## Input and compatibility
 
-- Provide dependable pointer movement, clicks, taps, drag, two-finger pan and
-  pinch, and standard three- and four-finger gestures. Where the input path
-  supports it, Windows Touchpad Settings owns standard gesture behavior. With
-  Windows defaults, test that four-finger left and right swipes switch virtual
-  desktops. Keep custom T650D app shortcuts available as explicit overrides.
+- Target Windows-handled input for pointer movement, clicks, taps, drag,
+  two-finger pan and pinch, and standard three- and four-finger gestures. Use
+  Windows Touchpad Settings for the standard behaviors it exposes. Verify that
+  four-finger left and right swipes switch virtual desktops with Windows defaults
+  and follow a remapping made in Windows Settings. If Windows fails to provide
+  desktop switching or remapping for these gestures, supply the missing behavior
+  through a T650D gesture configured in the T650D Settings window. A swipe should
+  trigger one action.
 - Evaluate the fuller Windows 11 synthetic touchpad API in user mode first.
-  The current native mode sends two-finger pan and pinch to Windows. Establish
-  which remaining gestures, clicks, and pointer behavior Windows can own through
-  the fuller path. Test ordinary signed-in use, elevated apps, and sign-in
-  separately against a physical Precision Touchpad and report the observed limits.
-- Make Windows-handled two-finger input the default for new Windows 11 installs
-  after qualification. Keep wheel mode available by choice and as an automatic
-  fallback when native input is unavailable. Keep existing installations on
-  their chosen settings until the user approves a switch.
+  The current native two-finger mode sends pan and pinch to Windows. Test the
+  fuller path in ordinary signed-in use, elevated apps, and at sign-in. Record
+  separately whether Windows lists the T650 as a Precision Touchpad device.
+- Make Windows-handled input the default for new Windows 11 setups only after
+  it qualifies and demonstrates more immediate response than the current T650D
+  build. Keep wheel mode available by choice and as an automatic fallback when
+  Windows-handled input is unavailable. Keep existing installations on their
+  chosen settings until the user approves a switch.
 - Consider a signed device driver only if tests identify a meaningful gap in
   coverage, latency, or stability. Decide separately whether the gain justifies
   driver development, signing, and ongoing support.
@@ -36,23 +54,24 @@ can be tested. Other touchpads and receiver types are outside this spec.
   the observed boundaries using the same physical measurement method.
   [Usable glass measurements](../ROADMAP.md#2-investigate-the-usable-glass-area)
 
-## Settings, install, and upgrades
+## Settings window
 
 - Provide a simple, lightweight settings dialog for choices that Windows does
-  not expose, including the T650D input mode and T650D-specific options. Users
-  can change these choices without editing a configuration file. Use Windows
-  Touchpad Settings for standard gestures wherever supported.
+  not expose, including the T650D input mode and any four-finger gesture controls
+  needed to fill the tested Windows behavior gaps. Users can change these choices
+  without editing a configuration file. Use Windows Touchpad Settings for standard
+  gestures wherever supported.
 - Use the Compact prototype layout for a separate, on-demand WinUI 3 settings
   window with Fluent styling. Show the input mode and relevant controls in one
   window, with wheel-only options available when applicable. The settings
   process exits when the window closes. Keep UI work outside the driver input
-  loop and verify packaging and startup cost before release.
+  loop and verify the window's startup cost when qualifying it.
 - Preserve existing preferences through upgrades. Before a proposed behavior
   change takes effect, explain what will change, including any preference the
   new mode cannot honor. Let the user keep the current setup or try the new mode,
   and let them change that choice later in settings.
 
-## Windows installer
+## Optional Windows installer
 
 - Provide a single Windows 11 installer for the driver and the Settings window.
   It handles the required runtimes and offers to start T650D at sign-in. A
@@ -85,27 +104,45 @@ can be tested. Other touchpads and receiver types are outside this spec.
   period. Check for interruption during a long scroll in both cases. A reliable
   indicator of firmware activity and the grace period remain to be established.
 
-## Acceptance checks
+## Input and recovery acceptance checks
+
+Use the current T650D build on the same T650 and receiver as the measured
+baseline. Pair timing measurements with hands-on comparisons in the same apps.
+Use the studio touchscreen and trackball as references for feel in comparable
+tasks. Use a physical Precision Touchpad as an additional reference if one
+becomes available.
 
 | Area | Evidence to collect |
 | --- | --- |
-| Pointer and gestures | Compare clicks, taps, drag, pointer motion, pan, pinch, and three- and four-finger gestures against a physical Precision Touchpad. Check that Windows gesture-setting changes carry through where supported. Include elevated windows and sign-in in the comparison and record any coverage differences. |
-| Responsiveness and stability | Compare the candidate with the current T650D build and a physical Precision Touchpad under the same conditions. Record pointer response, scroll consistency, CPU use, and wake recovery. Choose the input path based on the measured results. |
+| Pointer and gestures | Check clicks, taps, drag, pointer motion, pan, pinch, and three- and four-finger gestures. Verify four-finger desktop switching and remapping in Windows Touchpad Settings. If a T650D gesture fills a gap, verify its setting and check that each swipe triggers one action. Include elevated windows and sign-in and record any coverage differences. |
+| Responsiveness and stability | Measure time to visible pointer movement and scrolling, scroll consistency, idle and active CPU use, and wake recovery. Look for repeatable improvement in pointer or scroll response without a meaningful regression in the other. |
 | Sleep and wake | Pass three consecutive sleep/wake cycles with File Explorer, a browser, and REAPER each getting one first-touch test. Compare each app against its own behavior before sleep. Exercise firmware fallback separately and check the return to smooth scrolling. |
+| Scroll inertia | Verify whether REAPER's multitouch swipe inertia preference stops horizontal and vertical scrolling on finger lift. Compare it enabled and disabled in the current T650D build and the candidate with T650D inertia requested on. Use a browser as a reference for behavior outside REAPER. Inertia elsewhere is acceptable if it can be reliably suppressed in REAPER. If the REAPER preference has no effect on the delivered input, assess other ways to suppress it before selecting a default. |
 | Compatibility | Verify wheel mode by choice and after simulated native input failure. Confirm that the physical click produces one click and that reconnect and restart recover input. |
 | Receiver lifecycle | Rerun the offline receiver and engine checks and the Windows I/O exercise with pending reads and forced write timeouts. On the candidate revision, unplug and replug the Unifying receiver in the same port and verify that the running utility reacquires it, with normal pointer movement and native two-finger scrolling. |
 | Studio playback | Measure and record audio underruns at the usual REAPER buffer while exercising the T650, and compare with the current build under the same conditions. Treat previous successful studio use and contact delivery traces as historical evidence. |
-| Installation and settings | Verify a clean Windows 11 install without separately installed runtimes, startup at sign-in, script-to-package and package-to-package upgrades with existing preferences, a clear choice before any behavior change, and uninstall with basic firmware operation restored. |
+
+Qualify the Settings window in its own milestone. Verify that users can change
+modes and applicable controls, keep existing preferences, and close the window
+without leaving a settings process running.
+
+If an installer is developed, verify a clean Windows 11 install without
+separately installed runtimes, startup at sign-in, script-to-package and
+package-to-package upgrades with existing preferences, a clear choice before
+any behavior change, and uninstall with basic firmware operation restored.
 
 ## Release criteria
 
 A user-mode release is eligible when it passes the Windows 11 checks for
 everyday signed-in use, including gestures, responsiveness, stability, and wake
-recovery. Coverage gaps at sign-in or in elevated apps are acceptable for that
-release if the release documentation describes the observed limits. Use those
-results to judge whether a signed driver is worth pursuing for broader coverage.
+recovery. Document any coverage gaps at sign-in or in elevated apps. Assess gaps
+that interfere with daily work, including input failures after restarting the
+utility or Windows, before deciding whether a different input path is warranted.
 
 Set measurable performance thresholds from the baseline measurements before
-qualifying a candidate or promoting a new default.
+qualifying a candidate or promoting a new default. Promotion requires verified
+four-finger desktop switching and remapping. Use Windows Touchpad Settings where
+it passes the checks, and qualify any required T650D Settings control for the
+remaining behavior before promotion.
 
 See the [glossary](../GLOSSARY.md) for input-mode and recovery terms.
