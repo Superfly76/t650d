@@ -20,6 +20,29 @@ seconds after reopening. The user confirmed one-finger pointer movement
 and two-finger scrolling, and the driver logged that native two-finger
 input was ready.
 
+On December 9, 2026, [issue #4](https://github.com/Superfly76/t650d/issues/4)
+passed the same-port hardware check on `e427f5fba1b2b9788743d63edf8510b85415b22f`.
+The saved candidate `e6d08d2` had exited during the first trial. An offline
+regression reproduced the exit when the 30-second health check ran after a
+failed reopen. The correction clears connection and frame state before the
+reopen attempt.
+
+In the passing retry, the receiver was absent for about 50 seconds. From
+Windows detecting the same USB device instance again, T650D reopened the
+receiver in 0.42 seconds, restored raw reporting in 11.10 seconds, and
+initialized native two-finger input in 11.12 seconds. The driver kept the
+same process throughout the replug. The user confirmed pointer movement,
+two-finger scrolling, and one click per physical press. Immediately after
+reinsertion, the user observed stepped, several-lines-at-a-time scrolling
+before smooth scrolling returned automatically. A trace recorded native
+contacts after recovery. Normal stop released raw mode
+and the original studio launcher resumed with native scrolling and inertia off.
+
+All six offline receiver cases, engine tests, documentation checks, and the
+warnings-as-errors import passed. On the same build, 100 Windows named-pipe
+cycles returned to 118 process handles after every cycle. The forced write
+timed out in 1.007 seconds and the pending read still completed afterward.
+
 A manual Windows S3 sleep/wake test on December 2, 2026 failed automatic
 recovery. The driver process survived, but the user reported firmware-style
 stepped scrolling after wake. The log showed no automatic recovery, and a

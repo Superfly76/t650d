@@ -28,7 +28,11 @@ class Receiver:
             raise RuntimeError("no Logitech HID++ long-report collection found")
         self.pid = long_["pid"]
         self.long = winhid.HidDevice(long_["path"], long_["in_len"], long_["out_len"])
-        self.short = winhid.HidDevice(short["path"], short["in_len"], short["out_len"]) if short else None
+        try:
+            self.short = winhid.HidDevice(short["path"], short["in_len"], short["out_len"]) if short else None
+        except BaseException:
+            self.long.close()
+            raise
         self._threads = []
         self._replies = None
         self._req_lock = threading.Lock()
@@ -51,7 +55,7 @@ class Receiver:
                 r = dev.read(200)
             except OSError:
                 self.io_error = True
-                time.sleep(0.5)
+                self._stop.wait(0.5)
                 continue
             if not r:
                 continue
@@ -95,8 +99,8 @@ class Receiver:
             except OSError:
                 self.io_error = True
                 raise
-            end = time.time() + timeout
-            while time.time() < end:
+            end = time.monotonic() + timeout
+            while time.monotonic() < end:
                 r = self._next_report(15)
                 if not r or r[1] != devidx:
                     continue
@@ -147,7 +151,7 @@ class Receiver:
     def close(self):
         self._stop.set()
         for t in self._threads:
-            t.join(0.5)
+            t.join()
         self.long.close()
         if self.short:
             self.short.close()

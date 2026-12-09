@@ -72,6 +72,27 @@ can be tested. Other touchpads and receiver types are outside this spec.
   new mode cannot honor. Let the user keep the current setup or try the new mode,
   and let them change that choice later in settings.
 
+### Optional physical-click suppression
+
+- Test the real T650 before implementing this option. Determine which input
+  modes can suppress physical presses from both bottom feet while preserving
+  pointer movement, gestures, and taps. Check for clicks forwarded directly by
+  the receiver and record what happens during same-port reconnect.
+- If the feasibility test passes, add one **Disable physical clicks** switch
+  to the Compact Settings window for the verified input modes. Leave the
+  switch off by default and preserve existing physical-click preferences.
+- With the switch on, physical presses from either foot and physical
+  click-and-drag are disabled while T650D controls input. Keep tap-to-click
+  and tap-and-drag in Windows Touchpad Settings. The preference persists
+  across restarts, and the Settings window indicates unsupported input modes.
+- Physical clicks may still come through during firmware fallback. Explain
+  this limit in Settings and verify that the selected behavior resumes when
+  T650D reacquires input.
+
+[Feature specification](https://github.com/Superfly76/t650d/issues/22) ·
+[Feasibility test](https://github.com/Superfly76/t650d/issues/23) ·
+[Settings implementation](https://github.com/Superfly76/t650d/issues/24)
+
 ## Optional Windows installer
 
 - Provide a single Windows 11 installer for the driver and the Settings window.

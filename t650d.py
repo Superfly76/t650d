@@ -141,11 +141,15 @@ class Pad:
         self.idx = self.fi = None
         self.xsize, self.ysize, self.flip_y, self.units_per_mm = 2832, 2364, True, 23.6
         self.connected = False
+        self._report_lock = threading.Lock()
+        self._clear_frame()
+        self.reenable = threading.Event()
+
+    def _clear_frame(self):
         self._pending = {}
         self._extra = []
         self.button = False
         self.last_report = 0.0
-        self.reenable = threading.Event()
 
     def start(self):
         return self.reopen()
@@ -161,6 +165,9 @@ class Pad:
         except OSError:
             pass
         self.rx = None
+        self._clear_frame()
+        self.idx = self.fi = None
+        self.connected = False
         try:
             self.rx = Receiver()
         except (RuntimeError, OSError) as e:
@@ -170,8 +177,6 @@ class Pad:
             return False
         self._rx_missing = False
         self.rx.start(self._on_report)
-        self.idx = self.fi = None
-        self.connected = False
         self.log.info("receiver reopened")
         return True
 
@@ -209,6 +214,10 @@ class Pad:
         return False
 
     def _on_report(self, r):
+        with self._report_lock:
+            self._handle_report(r)
+
+    def _handle_report(self, r):
         if r[0] == 0x10 and r[2] == 0x41 and (self.idx is None or r[1] == self.idx):
             up = not (r[4] & 0x40)          # receiver: device (dis)connection notification
             self.log.info("device %d link %s", r[1], "up" if up else "down")
@@ -216,6 +225,7 @@ class Pad:
                 self.reenable.set()
             else:
                 self.connected = False
+                self._clear_frame()
             return
         if r[1] != self.idx:
             return
@@ -330,10 +340,11 @@ def main():
 
     if "--native" in args:
         pad = Pad(lambda *a: None, log)
-        if pad.start() and pad.connect():
+        try:
+            connected = pad.start() and pad.connect()
+        finally:
             pad.close()
-        else:
-            pad.close()
+        if not connected:
             print("pad is asleep/off; it resets to native mode by itself when it reconnects")
             return
         print("pad back in native mode")
@@ -356,11 +367,12 @@ def main():
     log.info("config %s", cfg)
     frames = queue.Queue()
     pad = Pad(lambda t, c, b: frames.put((t, c, b)), log)
-    if pad.start():
-        pad.connect()
-    eng = Engine(cfg, pad.units_per_mm, pad.xsize, pad.ysize, log, debug)
-    last_check = last_try = time.monotonic()
+    eng = None
     try:
+        if pad.start():
+            pad.connect()
+        eng = Engine(cfg, pad.units_per_mm, pad.xsize, pad.ysize, log, debug)
+        last_check = last_try = time.monotonic()
         while kernel32.WaitForSingleObject(ctypes.c_void_p(stop), 0) != 0:
             try:
                 t, cur, btn = frames.get(timeout=0.004 if eng.active() else 0.1)
@@ -401,8 +413,11 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        eng.reset()
-        pad.close()
+        try:
+            if eng is not None:
+                eng.reset()
+        finally:
+            pad.close()
         if trace:
             trace.finish()
         log.info("stopped")

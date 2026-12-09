@@ -10,7 +10,7 @@ The automatic return of normal T650 input across Windows after sleep. One-finger
 
 **Firmware fallback**
 
-Basic pointer movement and stepped scrolling supplied by the touchpad itself while T650D retries **wake recovery** in the background.
+Basic pointer movement and stepped scrolling supplied by the touchpad itself while T650D reacquires it after sleep or a receiver replug. The firmware can also send physical clicks during this interval.
 
 **Native two-finger mode**
 
