@@ -32,8 +32,10 @@ Windows detecting the same USB device instance again, T650D reopened the
 receiver in 0.42 seconds, restored raw reporting in 11.10 seconds, and
 initialized native two-finger input in 11.12 seconds. The driver kept the
 same process throughout the replug. The user confirmed pointer movement,
-two-finger scrolling, and one click per physical press. A trace recorded
-native contacts during a post-replug scroll. Normal stop released raw mode
+two-finger scrolling, and one click per physical press. Immediately after
+reinsertion, the user observed stepped, several-lines-at-a-time scrolling
+before smooth scrolling returned automatically. A trace recorded native
+contacts after recovery. Normal stop released raw mode
 and the original studio launcher resumed with native scrolling and inertia off.
 
 All six offline receiver cases, engine tests, documentation checks, and the
