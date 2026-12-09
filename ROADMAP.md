@@ -2,6 +2,13 @@
 
 ## 1. Studio use and follow-up checks
 
+For ongoing studio testing, keep the latest merged T650D development build
+from `main` active with the usual studio input preferences. After merging a
+driver change, restart T650D normally to load the updated build and verify that
+it reacquires the touchpad. If a test temporarily runs a separate candidate,
+return to the latest merged build when the test ends. Record the revision
+actually running when collecting baseline or qualification measurements.
+
 On December 2, 2026, the user reported that the T650 worked well over a couple
 of days of mixing. This completes the everyday-use trial for native two-finger
 input with inertia off. The earlier evaluation project also supported functional
