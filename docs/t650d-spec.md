@@ -95,6 +95,8 @@ can be tested. Other touchpads and receiver types are outside this spec.
 
 ## Optional Windows installer
 
+- Include the repository's [MIT License](../LICENSE), with the original
+  copyright and permission notices, in every distributable package and installer.
 - Provide a single Windows 11 installer for the driver and the Settings window.
   It handles the required runtimes and offers to start T650D at sign-in. A
   fresh install is usable without a separate Python setup or command-line steps.

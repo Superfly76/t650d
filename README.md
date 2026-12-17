@@ -174,6 +174,24 @@ python rawdump.py 10                     # dump raw 0x6100 reports for 10 s
 
 AI coding agents: read [AGENTS.md](AGENTS.md) first.
 
+## Project Origins and Attribution
+
+T650D builds upon the original [t650d project by TOTO-git-q](https://github.com/TOTO-git-q/t650d),
+an open-source user-mode Windows driver for the Logitech T650 touchpad. The
+original project laid the foundation for direct hardware communication, raw
+touch processing, high-resolution scrolling, and gesture recognition.
+
+This fork adds an experimental Windows Precision Touchpad mode for two-finger
+panning and pinch-to-zoom, improves receiver recovery after unplugging and
+reconnecting, and lets users choose the two-finger input mode in
+`config.json`. Broader Windows gesture integration and a dedicated settings
+window are planned. Installation currently uses PowerShell scripts, and a
+packaged Windows installer is an optional future milestone.
+
+We thank TOTO-git-q for sharing the original work and making this project
+possible. T650D remains open source under the [MIT License](LICENSE) and
+preserves the original copyright and license notices.
+
 ## Credits
 
 Details of the HID++ `0x6100` raw-report layout were learned from the Linux kernel driver

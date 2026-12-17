@@ -250,3 +250,12 @@ behavior, reconnects and recovery.
 
 Microsoft describes the device-facing contract in the
 [Windows Precision Touchpad HID collection](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/touchpad-windows-precision-touchpad-collection).
+
+## 6. Review the GitHub fork relationship
+
+Keep T650D as a GitHub fork of the original t650d project for now. Revisit
+whether to remain a fork or become an independently maintained derivative
+once the native Windows input architecture, settings window, installer
+and independent release plans have matured. This review is optional and
+does not block development or releases. Preserve the original Git history,
+attribution, copyright and license notices under either choice.
